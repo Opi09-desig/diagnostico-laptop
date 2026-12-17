@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inspección de Laptop Usada — Reporte para IA</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto 48px;
+    }
+    header {
+      margin-bottom: 20px;
+      padding: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: var(--accent);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    p.sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      resize: vertical;
+    }
+    .check-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .check-row:last-child { border-bottom: none; }
+    @media (max-width: 600px) {
+      .check-row { grid-template-columns: 1fr; }
+    }
+    .check-title {
+      font-weight: 600;
+      font-size: 0.93rem;
+    }
+    .check-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .status-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .status-btn {
+      flex: 1;
+      min-width: 72px;
+      text-align: center;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .status-btn.active.ok { border-color: var(--ok); color: #dcfce7; background: rgba(34,197,94,0.18); }
+    .status-btn.active.warn { border-color: var(--warn); color: #fef3c7; background: rgba(245,158,11,0.18); }
+    .status-btn.active.bad { border-color: var(--bad); color: #fee2e2; background: rgba(239,68,68,0.18); }
+    pre.codebox {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      max-height: 220px;
+      color: #cbd5e1;
+      margin: 8px 0 12px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button.btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.btn.secondary:hover { border-color: var(--accent); }
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .file-label {
+      display: inline-block;
+      padding: 9px 14px;
+      background: var(--card-2);
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      color: var(--accent);
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    input[type="file"] { display: none; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--ok);
+      color: #052e16;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56,189,248,0.15);
+      color: var(--accent);
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Checklist de Inspección — Laptop Usada</h1>
+      <p class="sub">Revisa en persona, corre el script de PowerShell sin instalar nada y descarga el reporte <code>.md</code> listo para subir a una IA.</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Datos del anuncio <span class="badge">Editable</span></h2>
+      <div class="grid">
+        <label class="field">Equipo / Título
+          <input type="text" id="titulo" value="Core i7 touch pantalla Full HD teclado iluminado laptop Dell" />
+        </label>
+        <label class="field">Precio pedido (MXN)
+          <input type="text" id="precio" value="$2,850 MXN" />
+        </label>
+        <label class="field">Ubicación
+          <input type="text" id="ubicacion" value="Mérida, Yucatán" />
+        </label>
+        <label class="field">Vendedor / Cuenta
+          <input type="text" id="vendedor" value="Perez Perez (cuenta creada en 2026)" />
+        </label>
+        <label class="field">Batería declarada
+          <input type="text" id="bateria_decl" value="No retiene carga, solo funciona conectada" />
+        </label>
+        <label class="field">Specs declaradas
+          <input type="text" id="specs_decl" value="Core i7 4 núcleos, 8 GB RAM ampliable, 256 GB SSD M.2, 14&quot; FHD Touch, Windows 10, cargador original Dell, lector de huella, teclado iluminado" />
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Script de PowerShell (sin instalar nada)</h2>
+      <p class="note" style="margin-top:0">
+        Abre <strong>Windows PowerShell como administrador</strong> (clic derecho → Ejecutar como administrador), pega el script, presiona <strong>Enter</strong> y se creará <code>diagnostico_laptop.txt</code> en el Escritorio.
+      </p>
+      <pre class="codebox" id="psScript"></pre>
+      <div class="btn-row">
+        <button class="btn" id="copyPsBtn">Copiar script de PowerShell</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Pruebas físicas en persona</h2>
+      <div id="checklistContainer"></div>
+      <label class="field" style="margin-top:12px">Notas adicionales (golpes, detalles, BIOS AC Adapter Type, etc.)
+        <textarea id="notas" style="min-height:80px;font-family:inherit" placeholder="Ej: En BIOS (F2) el cargador dice 65W / Unknown..."></textarea>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>4. Salida de PowerShell (diagnostico_laptop.txt)</h2>
+      <label class="file-label" for="fileInput">Subir archivo diagnostico_laptop.txt</label>
+      <input type="file" id="fileInput" accept=".txt,.log,.md" />
+      <textarea id="psOutput" placeholder="O pega aquí el contenido completo de diagnostico_laptop.txt..."></textarea>
+    </section>
+
+    <section class="card">
+      <h2>5. Generar reporte para la IA</h2>
+      <p class="note" style="margin-top:0">
+        Descarga el archivo <code>.md</code> o cópialo y pégalo en ChatGPT / Gemini para obtener el veredicto: <strong>COMPRAR</strong>, <strong>NEGOCIAR</strong> o <strong>DESCARTAR</strong>.
+      </p>
+      <div class="btn-row">
+        <button class="btn" id="downloadBtn">Descargar reporte (.md)</button>
+        <button class="btn secondary" id="copyReportBtn">Copiar reporte para IA</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Copiado</div>
+
+  <script>
+    const PS_CODE = `$out = "$env:USERPROFILE\\Desktop\\diagnostico_laptop.txt"
+"=== REPORTE DE DIAGNOSTICO LAPTOP ===" | Out-File $out -Encoding utf8
+
+"\`n--- 1. MODELO Y SERIE (EQUIPO) ---" | Add-Content $out
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model, TotalPhysicalMemory | Format-List | Out-String | Add-Content $out
+Get-CimInstance Win32_BIOS | Select-Object SerialNumber, SMBIOSBIOSVersion | Format-List | Out-String | Add-Content $out
+
+"\`n--- 2. CPU Y GENERACION REAL ---" | Add-Content $out
+Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, CurrentClockSpeed | Format-List | Out-String | Add-Content $out
+
+"\`n--- 3. MEMORIA RAM Y SLOTS LIBRES ---" | Add-Content $out
+Get-CimInstance Win32_PhysicalMemoryArray | Select-Object MemoryDevices, MaxCapacity | Format-List | Out-String | Add-Content $out
+Get-CimInstance Win32_PhysicalMemory | Select-Object BankLabel, Capacity, Speed, Manufacturer, PartNumber | Format-Table -AutoSize | Out-String | Add-Content $out
+
+"\`n--- 4. DISCO / SSD Y SALUD ---" | Add-Content $out
+Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus | Format-Table -AutoSize | Out-String | Add-Content $out
+try {
+  Get-PhysicalDisk | Get-StorageReliabilityCounter -ErrorAction Stop | Select-Object Temperature, Wear, ReadErrorsTotal, WriteErrorsTotal, PowerOnHours | Format-List | Out-String | Add-Content $out
+} catch {
+  "AVISO: No se pudo leer el desgaste/temperatura del SSD (ejecuta PowerShell como Administrador para obtener estos datos)." | Add-Content $out
+}
+
+"\`n--- 5. ESTADO DE BATERIA Y CARGADOR ---" | Add-Content $out
+Get-CimInstance Win32_Battery | Select-Object Name, BatteryStatus, EstimatedChargeRemaining, DesignVoltage | Format-List | Out-String | Add-Content $out
+
+"\`n--- 6. RESOLUCION Y SISTEMA ---" | Add-Content $out
+Get-CimInstance Win32_VideoController | Select-Object Name, CurrentHorizontalResolution, CurrentVerticalResolution | Format-List | Out-String | Add-Content $out
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List | Out-String | Add-Content $out
+
+"\`n--- 7. REPORTE DE BATERIA (RUTA HTML) ---" | Add-Content $out
+powercfg /batteryreport /output "$env:USERPROFILE\\Desktop\\battery_report.html" | Out-Null
+"Generado en Desktop\\battery_report.html" | Add-Content $out
+
+Write-Host "\`nListo. Archivo guardado en: $out" -ForegroundColor Green
+notepad $out`;
+
+    const CHECKS = [
+      { id: "bateria_fisica", title: "Chasis / batería inflada", desc: "Touchpad plano, carcasa inferior sin panza ni esquinas levantadas." },
+      { id: "bisagras", title: "Bisagras y marco", desc: "Abre y cierra suave con una mano, sin crujir ni abrir el plástico." },
+      { id: "pantalla", title: "Pantalla (píxeles / manchas)", desc: "Sin píxeles muertos, manchas blancas ni líneas." },
+      { id: "touch", title: "Touch (táctil)", desc: "Sin zonas muertas ni toques fantasma al arrastrar en toda la pantalla." },
+      { id: "teclado", title: "Teclado y retroiluminación", desc: "Todas las teclas responden en Bloc de notas y la luz enciende." },
+      { id: "puertos", title: "Puertos USB / audio / micrófono", desc: "Memoria USB reconocida en todos los puertos y audio en ambos lados." },
+      { id: "cargador", title: "Firmeza del puerto de carga", desc: "Al mover ligeramente el cable no se apaga ni desconecta." },
+      { id: "bios", title: "BIOS — AC Adapter Type (Dell / si aplica)", desc: "Al pulsar F2 al encender, reconoce 65W/90W (no dice Unknown)." }
+    ];
+
+    const state = {};
+    document.getElementById("psScript").textContent = PS_CODE;
+
+    const container = document.getElementById("checklistContainer");
+    CHECKS.forEach(c => {
+      state[c.id] = "Sin revisar";
+      const row = document.createElement("div");
+      row.className = "check-row";
+      row.innerHTML = `
+        <div>
+          <div class="check-title">${c.title}</div>
+          <div class="check-desc">${c.desc}</div>
+        </div>
+        <div class="status-group" data-id="${c.id}">
+          <div class="status-btn" data-val="OK" data-cls="ok">OK</div>
+          <div class="status-btn" data-val="Dudoso" data-cls="warn">Dudoso</div>
+          <div class="status-btn" data-val="Con fallo" data-cls="bad">Con fallo</div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+
+    container.addEventListener("click", (e) => {
+      const btn = e.target.closest(".status-btn");
+      if (!btn) return;
+      const group = btn.parentElement;
+      const id = group.dataset.id;
+      group.querySelectorAll(".status-btn").forEach(b => b.classList.remove("active", "ok", "warn", "bad"));
+      btn.classList.add("active", btn.dataset.cls);
+      state[id] = btn.dataset.val;
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function copyText(txt, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => fallbackCopy(txt, msg));
+      } else {
+        fallbackCopy(txt, msg);
+      }
+    }
+
+    function fallbackCopy(txt, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast(msg);
+    }
+
+    document.getElementById("copyPsBtn").addEventListener("click", () => {
+      copyText(PS_CODE, "Script de PowerShell copiado");
+    });
+
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("psOutput").value = reader.result;
+        showToast("Archivo cargado");
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    function buildReport() {
+      const lines = [
+        "# EVALUACIÓN DE COMPRA — LAPTOP USADA",
+        "Actúa como un técnico especialista en hardware y comprador experto en México (MXN).",
+        "Analiza los siguientes datos reales de inspección física y consola, y entrega:",
+        "1. Veredicto directo: **COMPRAR**, **NEGOCIAR (con precio sugerido en MXN)** o **DESCARTAR**.",
+        "2. Lista de hallazgos críticos (generación real del CPU vs. anunciado, estrangulamiento de frecuencia, RAM realmente ampliable, salud del SSD, costo estimado de batería nueva).",
+        "3. Red flags o preguntas finales para hacerle al vendedor.",
+        "",
+        "## Contexto del anuncio",
+        `- Equipo: ${document.getElementById("titulo").value.trim()}`,
+        `- Precio pedido: ${document.getElementById("precio").value.trim()}`,
+        `- Ubicación: ${document.getElementById("ubicacion").value.trim()}`,
+        `- Vendedor: ${document.getElementById("vendedor").value.trim()}`,
+        `- Batería declarada: ${document.getElementById("bateria_decl").value.trim()}`,
+        `- Especificaciones declaradas: ${document.getElementById("specs_decl").value.trim()}`,
+        "",
+        "## Resultados de pruebas físicas (llenado en persona)"
+      ];
+
+      CHECKS.forEach(c => {
+        lines.push(`- ${c.title}: ${state[c.id]}`);
+      });
+
+      const notas = document.getElementById("notas").value.trim();
+      if (notas) lines.push(`- Notas adicionales: ${notas}`);
+
+      const psOut = document.getElementById("psOutput").value.trim() || "(Sin datos pegados aún)";
+      lines.push(
+        "",
+        "## Salida técnica de PowerShell (diagnostico_laptop.txt)",
+        "```text",
+        psOut,
+        "```"
+      );
+      return lines.join("\n");
+    }
+
+    document.getElementById("copyReportBtn").addEventListener("click", () => {
+      copyText(buildReport(), "Reporte copiado para IA");
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([buildReport()], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reporte_inspeccion_laptop.md";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Reporte .md descargado");
+    });
+  </script>
+</body>
+</html>
