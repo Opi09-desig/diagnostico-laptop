@@ -209,13 +209,98 @@
       color: var(--accent);
       margin-left: auto;
     }
+    /* Tarjeta de salud de batería */
+    .bat-card {
+      display: none;
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+    }
+    .bat-card.show { display: block; }
+    .bat-card.ok { border-color: var(--ok); background: rgba(34,197,94,0.10); }
+    .bat-card.warn { border-color: var(--warn); background: rgba(245,158,11,0.10); }
+    .bat-card.bad { border-color: var(--bad); background: rgba(239,68,68,0.10); }
+    .bat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .bat-score {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .bat-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .bat-card.ok .bat-score { color: #86efac; }
+    .bat-card.ok .bat-pill { background: var(--ok); color: #052e16; }
+    .bat-card.warn .bat-score { color: #fde68a; }
+    .bat-card.warn .bat-pill { background: var(--warn); color: #451a03; }
+    .bat-card.bad .bat-score { color: #fca5a5; }
+    .bat-card.bad .bat-pill { background: var(--bad); color: #450a0a; }
+    .bat-bar-wrap {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .bat-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .bat-card.ok .bat-bar { background: var(--ok); }
+    .bat-card.warn .bat-bar { background: var(--warn); }
+    .bat-card.bad .bat-bar { background: var(--bad); }
+    .bat-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .bat-stats { grid-template-columns: 1fr; }
+    }
+    .bat-stat {
+      background: rgba(15,23,42,0.7);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .bat-stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bat-stat-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .bat-verdict {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin: 0;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Checklist de Inspección — Laptop Usada</h1>
-      <p class="sub">Revisa en persona, corre el script de PowerShell sin instalar nada y descarga el reporte <code>.md</code> listo para subir a una IA.</p>
+      <p class="sub">Revisa en persona, corre el script de PowerShell sin instalar nada, analiza la batería con semáforo y descarga el reporte <code>.md</code> listo para subir a una IA.</p>
     </header>
 
     <section class="card">
@@ -245,7 +330,7 @@
     <section class="card">
       <h2>2. Script de PowerShell (sin instalar nada)</h2>
       <p class="note" style="margin-top:0">
-        Abre <strong>Windows PowerShell como administrador</strong> (clic derecho → Ejecutar como administrador), pega el script, presiona <strong>Enter</strong> y se creará <code>diagnostico_laptop.txt</code> en el Escritorio.
+        Abre <strong>Windows PowerShell como administrador</strong> (clic derecho → Ejecutar como administrador), pega el script, presiona <strong>Enter</strong> y se crearán <code>diagnostico_laptop.txt</code> y <code>battery_report.html</code> en el Escritorio.
       </p>
       <pre class="codebox" id="psScript"></pre>
       <div class="btn-row">
@@ -269,7 +354,42 @@
     </section>
 
     <section class="card">
-      <h2>5. Generar reporte para la IA</h2>
+      <h2>5. Salud de batería (battery_report.html) <span class="badge">Semáforo automático</span></h2>
+      <p class="note" style="margin-top:0">
+        Sube el archivo <code>battery_report.html</code> (o <code>battery-report.html</code>) generado en el Escritorio para ver el porcentaje real de vida, los ciclos y una recomendación clara. Todo se procesa localmente en tu navegador.
+      </p>
+      <label class="file-label" for="batteryInput">Subir archivo battery_report.html</label>
+      <input type="file" id="batteryInput" accept=".html,.htm" />
+
+      <div class="bat-card" id="batCard">
+        <div class="bat-header">
+          <div class="bat-score" id="batScore">--% / 100%</div>
+          <span class="bat-pill" id="batPill">Estado</span>
+        </div>
+        <div class="bat-bar-wrap">
+          <div class="bat-bar" id="batBar" style="width:0%"></div>
+        </div>
+        <div class="bat-stats">
+          <div class="bat-stat">
+            <div class="bat-stat-label">Capacidad de diseño</div>
+            <div class="bat-stat-val" id="batDesign">—</div>
+          </div>
+          <div class="bat-stat">
+            <div class="bat-stat-label">Capacidad máxima actual</div>
+            <div class="bat-stat-val" id="batFull">—</div>
+          </div>
+          <div class="bat-stat">
+            <div class="bat-stat-label">Ciclos de carga</div>
+            <div class="bat-stat-val" id="batCycles">—</div>
+          </div>
+        </div>
+        <p class="bat-verdict" id="batVerdict"></p>
+        <p class="note" id="batMeta" style="margin-bottom:0"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6. Generar reporte para la IA</h2>
       <p class="note" style="margin-top:0">
         Descarga el archivo <code>.md</code> o cópialo y pégalo en ChatGPT / Gemini para obtener el veredicto: <strong>COMPRAR</strong>, <strong>NEGOCIAR</strong> o <strong>DESCARTAR</strong>.
       </p>
@@ -331,6 +451,8 @@ notepad $out`;
     ];
 
     const state = {};
+    let batterySummary = null;
+
     document.getElementById("psScript").textContent = PS_CODE;
 
     const container = document.getElementById("checklistContainer");
@@ -402,13 +524,149 @@ notepad $out`;
       reader.readAsText(file, "utf-8");
     });
 
+    function parseBatteryValue(doc, labelText) {
+      const rows = doc.querySelectorAll("tr");
+      for (const row of rows) {
+        const cells = row.querySelectorAll("td");
+        if (cells.length >= 2) {
+          const key = cells[0].textContent.trim().toUpperCase();
+          if (key === labelText.toUpperCase()) {
+            return cells[1].textContent.trim().replace(/\s+/g, " ");
+          }
+        }
+      }
+      return null;
+    }
+
+    function extractNumber(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/[^\d]/g, "");
+      return cleaned ? parseInt(cleaned, 10) : null;
+    }
+
+    function extractEstimateSinceOS(doc) {
+      const rows = doc.querySelectorAll("tr");
+      for (const row of rows) {
+        const cells = row.querySelectorAll("td");
+        if (cells.length >= 5) {
+          const first = cells[0].textContent.trim().toLowerCase();
+          if (first.includes("since os install") || first.includes("desde la instalación")) {
+            return {
+              activeFull: cells[1].textContent.trim().replace(/\s+/g, " "),
+              activeDesign: cells[4].textContent.trim().replace(/\s+/g, " ")
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    function renderBatteryError(msg) {
+      const card = document.getElementById("batCard");
+      card.className = "bat-card show bad";
+      document.getElementById("batScore").textContent = "Sin datos";
+      document.getElementById("batPill").textContent = "Revisar";
+      document.getElementById("batBar").style.width = "0%";
+      document.getElementById("batDesign").textContent = "—";
+      document.getElementById("batFull").textContent = "—";
+      document.getElementById("batCycles").textContent = "—";
+      document.getElementById("batVerdict").textContent = msg;
+      document.getElementById("batMeta").textContent = "";
+      batterySummary = { status: "No detectada / sin datos", note: msg };
+    }
+
+    document.getElementById("batteryInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(reader.result, "text/html");
+
+          const designRaw = parseBatteryValue(doc, "DESIGN CAPACITY") || parseBatteryValue(doc, "CAPACIDAD DE DISEÑO");
+          const fullRaw = parseBatteryValue(doc, "FULL CHARGE CAPACITY") || parseBatteryValue(doc, "CAPACIDAD DE CARGA COMPLETA");
+          const cyclesRaw = parseBatteryValue(doc, "CYCLE COUNT") || parseBatteryValue(doc, "RECUENTO DE CICLOS");
+          const batName = parseBatteryValue(doc, "NAME") || parseBatteryValue(doc, "NOMBRE") || "";
+          const estimate = extractEstimateSinceOS(doc);
+
+          const design = extractNumber(designRaw);
+          const full = extractNumber(fullRaw);
+          const cycles = extractNumber(cyclesRaw);
+
+          if (!design || !full || design <= 0) {
+            renderBatteryError("No se encontraron valores válidos de Design Capacity o Full Charge Capacity. Si la laptop no tiene batería detectada o está muerta, puede ser señal de reemplazo obligatorio.");
+            showToast("Revisa la alerta de batería");
+            return;
+          }
+
+          const pct = Math.min(100, Math.max(0, (full / design) * 100));
+          const pctStr = pct.toFixed(1);
+
+          let cls = "ok";
+          let pill = "Óptima";
+          let verdict = "Buena vida útil restante. No debería requerir reemplazo a corto plazo.";
+
+          if (pct < 60) {
+            cls = "bad";
+            pill = "Desgastada";
+            verdict = "Desgaste alto. Conviene considerar el costo de una batería nueva al negociar el precio.";
+          } else if (pct < 80) {
+            cls = "warn";
+            pill = "Desgaste moderado";
+            verdict = "Sigue siendo funcional, aunque con menor autonomía que nueva. En una compra usada es un buen punto para negociar un pequeño descuento.";
+          }
+
+          if (cycles !== null && cycles >= 800) {
+            if (cls === "ok") cls = "warn";
+            else if (cls === "warn" && pct < 75) cls = "bad";
+            pill = pct < 60 ? "Desgastada" : "Uso intenso";
+            verdict += ` Tiene ${cycles.toLocaleString()} ciclos acumulados (uso alto para una batería de litio).`;
+          }
+
+          const card = document.getElementById("batCard");
+          card.className = `bat-card show ${cls}`;
+          document.getElementById("batScore").textContent = `${pctStr}% / 100%`;
+          document.getElementById("batPill").textContent = pill;
+          document.getElementById("batBar").style.width = `${pct.toFixed(0)}%`;
+          document.getElementById("batDesign").textContent = `${design.toLocaleString()} mWh`;
+          document.getElementById("batFull").textContent = `${full.toLocaleString()} mWh`;
+          document.getElementById("batCycles").textContent = cycles !== null ? cycles.toLocaleString() : "No reportado";
+          document.getElementById("batVerdict").textContent = verdict;
+
+          const metaParts = [];
+          if (batName) metaParts.push(`Modelo: ${batName}`);
+          if (estimate && estimate.activeFull) {
+            metaParts.push(`Duración activa estimada (histórica): ${estimate.activeFull} (vs. ${estimate.activeDesign || "—"} de diseño)`);
+          }
+          document.getElementById("batMeta").textContent = metaParts.join(" · ");
+
+          batterySummary = {
+            pct: `${pctStr}%`,
+            status: pill,
+            design: `${design.toLocaleString()} mWh`,
+            full: `${full.toLocaleString()} mWh`,
+            cycles: cycles !== null ? cycles.toLocaleString() : "No reportado",
+            model: batName || "No reportado",
+            estimateActive: estimate ? `${estimate.activeFull} (diseño: ${estimate.activeDesign || "—"})` : "No disponible",
+            verdict
+          };
+
+          showToast(`Batería analizada: ${pctStr}%`);
+        } catch (err) {
+          renderBatteryError("No se pudo leer el archivo HTML de batería. Asegúrate de subir el archivo generado por powercfg /batteryreport.");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
     function buildReport() {
       const lines = [
         "# EVALUACIÓN DE COMPRA — LAPTOP USADA",
         "Actúa como un técnico especialista en hardware y comprador experto en México (MXN).",
-        "Analiza los siguientes datos reales de inspección física y consola, y entrega:",
+        "Analiza los siguientes datos reales de inspección física, batería y consola, y entrega:",
         "1. Veredicto directo: **COMPRAR**, **NEGOCIAR (con precio sugerido en MXN)** o **DESCARTAR**.",
-        "2. Lista de hallazgos críticos (generación real del CPU vs. anunciado, estrangulamiento de frecuencia, RAM realmente ampliable, salud del SSD, costo estimado de batería nueva).",
+        "2. Lista de hallazgos críticos (generación real del CPU vs. anunciado, estrangulamiento de frecuencia, RAM realmente ampliable, salud del SSD, vida real y costo estimado de batería nueva).",
         "3. Red flags o preguntas finales para hacerle al vendedor.",
         "",
         "## Contexto del anuncio",
@@ -428,6 +686,23 @@ notepad $out`;
 
       const notas = document.getElementById("notas").value.trim();
       if (notas) lines.push(`- Notas adicionales: ${notas}`);
+
+      if (batterySummary) {
+        lines.push("", "## Resumen de batería (battery_report.html)");
+        if (batterySummary.pct) {
+          lines.push(
+            `- Salud real de batería: ${batterySummary.pct} / 100% (${batterySummary.status})`,
+            `- Capacidad de diseño: ${batterySummary.design}`,
+            `- Capacidad máxima actual: ${batterySummary.full}`,
+            `- Ciclos de carga: ${batterySummary.cycles}`,
+            `- Modelo de batería: ${batterySummary.model}`,
+            `- Duración activa estimada: ${batterySummary.estimateActive}`,
+            `- Interpretación automática: ${batterySummary.verdict}`
+          );
+        } else {
+          lines.push(`- Estado: ${batterySummary.status} — ${batterySummary.note}`);
+        }
+      }
 
       const psOut = document.getElementById("psOutput").value.trim() || "(Sin datos pegados aún)";
       lines.push(
